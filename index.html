@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="es">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#2563eb" />
+    <title>SafeStep | Camina con confianza</title>
+    <link rel="stylesheet" href="css/styles.css" />
+</head>
+
+<body>
+    <a class="skip" href="#panel">Saltar al contenido</a>
+    <header class="top">
+        <div class="top-start">
+            <button id="menuToggle" class="icon-btn layout-toggle" type="button" aria-label="Ocultar menú"
+                aria-controls="mainNav" aria-expanded="true" title="Ocultar menú" data-icon="menu"></button><a
+                class="brand" href="#mapa" aria-label="SafeStep inicio"><span class="logo"
+                    data-icon="shield"></span><span>SafeStep<small>Camina con confianza</small></span></a>
+        </div>
+        <div class="top-right">
+            <span class="demo-tag"><i></i> Modo demostración</span><button class="icon-btn" id="help"
+                title="Información de la demo" aria-label="Información de la demo" data-icon="info"></button><button
+                class="avatar" data-view="perfil" aria-label="Mi perfil">
+                U
+            </button>
+        </div>
+    </header>
+    <div class="shell">
+        <nav class="nav" id="mainNav" aria-label="Navegación principal">
+            <div class="nav-caption">MENÚ PRINCIPAL</div>
+            <button data-view="mapa" class="active">
+                <span data-icon="map"></span>Mapa</button><button data-view="rutas"><span
+                    data-icon="route"></span>Rutas</button><button data-view="reportar">
+                <span data-icon="plus"></span>Reportar</button><button data-view="reportes">
+                <span data-icon="list"></span>Reportes</button><button data-view="perfil">
+                <span data-icon="user"></span>Perfil
+            </button>
+            <div class="nav-foot">
+                <span data-icon="shield"></span>
+                <div>SafeStep <small>Proyecto académico · UPC</small></div>
+            </div>
+        </nav>
+        <div id="menuBackdrop" class="menu-backdrop" hidden aria-hidden="true"></div>
+        <main class="workspace">
+            <section class="panel" id="panel" tabindex="-1" aria-label="Panel de acciones"></section>
+            <section class="map-wrap" aria-label="Mapa de demostración">
+                <div class="map-toolbar">
+                    <div class="map-badge">
+                        <span data-icon="pin"></span> San Miguel · Lima
+                        <small>Zona de demostración</small>
+                    </div>
+                    <div class="map-tools">
+                        <button id="filters" class="map-tool" aria-label="Filtrar riesgos" title="Filtros">
+                            <span data-icon="filter"></span><span class="tool-text">Filtros</span></button><button
+                            id="mapFocus" class="map-tool layout-toggle" type="button" aria-label="Ampliar mapa"
+                            aria-controls="panel mainNav" aria-pressed="false" title="Ampliar mapa">
+                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M8 3H3v5M16 3h5v5M21 16v5h-5M3 16v5h5" />
+                            </svg><span class="focus-label">Ampliar mapa</span>
+                        </button>
+                    </div>
+                </div>
+                <div id="mapViewport" tabindex="0"
+                    aria-label="Mapa ilustrativo. Usa los controles de zoom o las flechas para mover el mapa">
+                    <div id="mapWorld">
+                        <img src="assets/mapa.svg" alt="Mapa ilustrativo de calles y parques de San Miguel"
+                            draggable="false" /><svg id="routeLayer" viewBox="0 0 1000 800" aria-hidden="true"></svg>
+                        <div id="markers"></div>
+                    </div>
+                </div>
+                <div class="map-controls">
+                    <button id="zoomIn" aria-label="Acercar" title="Acercar" data-icon="plus"></button><button
+                        id="zoomOut" aria-label="Alejar" title="Alejar" data-icon="minus"></button><button id="locate"
+                        aria-label="Centrar mapa" title="Centrar mapa" data-icon="locate"></button>
+                </div>
+                <div class="legend">
+                    <span><i class="dot red"></i>Alto</span><span><i class="dot amber"></i>Precaución</span><span><i
+                            class="dot green"></i>Menor riesgo</span>
+                </div>
+                <div class="map-credit">
+                    Cartografía ilustrativa · No usar para navegación real
+                </div>
+            </section>
+        </main>
+    </div>
+    <div id="toast" role="status" aria-live="polite"></div>
+    <dialog id="modal" aria-label="Información">
+        <div id="modalContent"></div>
+    </dialog>
+    <script src="js/data.js"></script>
+    <script src="js/app.js"></script>
+    <script src="js/layout.js"></script>
+</body>
+
+</html>
