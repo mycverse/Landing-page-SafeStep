@@ -1,0 +1,28 @@
+Cartografía de SafeStep
+
+© OpenStreetMap contributors. Datos bajo Open Database License 1.0:
+https://www.openstreetmap.org/copyright
+https://opendatacommons.org/licenses/odbl/1-0/
+
+Extracto de San Miguel y alrededores obtenido de Overpass API el 28/11/2026.
+Estado de la base OSM: 2026-11-28T18:19:19Z.
+Área visible aproximada: 8,7 × 6,4 km. Calles, edificios, parques y costa
+proceden de OSM. Se incluye el extracto original en fuente-openstreetmap.json
+y la red derivada legible en calles-osm.js para compartir los datos y permitir
+su reproducción. Las rutas están precalculadas sobre la red peatonal pública.
+La simplificación del trazado tiene una tolerancia máxima de unos 3 metros.
+Las alternativas se comparan por longitud y separación física: se ignoran
+las zonas a 100 m del origen y destino, y se exige un recorrido distinto de al menos
+180 m y un 22 % del trayecto más corto, separado más de 60 m del otro.
+
+El fondo usa imágenes WebP locales por niveles y dibuja solo lo visible.
+La ruta y los marcadores conservan su geometría vectorial. El SVG original
+permanece como fuente, pero no se carga ni redibuja durante la navegación.
+
+La aplicación lee únicamente archivos locales. Basta abrir index.html;
+no necesita servidor, cuenta, clave API, internet ni instalar bibliotecas.
+El recorte cartográfico no se actualiza automáticamente.
+
+La ubicación del usuario, los riesgos, la iluminación, la congestión, las
+condiciones de accesibilidad y las funciones de seguridad son de demostración.
+No se solicita el GPS ni se envían reportes a OpenStreetMap.

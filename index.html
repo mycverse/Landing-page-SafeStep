@@ -1,5 +1,4 @@
 <!doctype html>
-
 <html lang="es">
 
 <head>
@@ -7,7 +6,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#2563eb" />
     <title>SafeStep | Camina con confianza</title>
+    <link rel="icon" type="image/svg+xml" href="assets/marca.svg" />
     <link rel="stylesheet" href="css/styles.css" />
+    <link rel="stylesheet" href="css/fusion.css" />
 </head>
 
 <body>
@@ -16,20 +17,19 @@
         <div class="top-start">
             <button id="menuToggle" class="icon-btn layout-toggle" type="button" aria-label="Ocultar menú"
                 aria-controls="mainNav" aria-expanded="true" title="Ocultar menú" data-icon="menu"></button><a
-                class="brand" href="#mapa" aria-label="SafeStep inicio"><span class="logo"
-                    data-icon="shield"></span><span>SafeStep<small>Camina con confianza</small></span></a>
+                class="brand" href="#mapa" aria-label="SafeStep inicio"><img src="assets/marca.svg" alt="" width="38" height="38" /><span>SafeStep</span></a>
+            <div class="crumb" aria-hidden="true" id="crumb">Mapa</div>
         </div>
         <div class="top-right">
             <span class="demo-tag"><i></i> Modo demostración</span><button class="icon-btn" id="help"
                 title="Información de la demo" aria-label="Información de la demo" data-icon="info"></button><button
                 class="avatar" data-view="perfil" aria-label="Mi perfil">
-                U
+                <span data-icon="user"></span>
             </button>
         </div>
     </header>
     <div class="shell">
         <nav class="nav" id="mainNav" aria-label="Navegación principal">
-            <div class="nav-caption">MENÚ PRINCIPAL</div>
             <button data-view="mapa" class="active">
                 <span data-icon="map"></span>Mapa</button><button data-view="rutas"><span
                     data-icon="route"></span>Rutas</button><button data-view="reportar">
@@ -37,23 +37,19 @@
                 <span data-icon="list"></span>Reportes</button><button data-view="perfil">
                 <span data-icon="user"></span>Perfil
             </button>
-            <div class="nav-foot">
-                <span data-icon="shield"></span>
-                <div>SafeStep <small>Proyecto académico · UPC</small></div>
-            </div>
+            <button class="nav-foot" data-view="perfil" aria-label="Abrir mi cuenta"><span class="account-icon" data-icon="user"></span><span><strong>Mi cuenta</strong><small>Preferencias locales</small></span></button>
         </nav>
         <div id="menuBackdrop" class="menu-backdrop" hidden aria-hidden="true"></div>
-        <main class="workspace">
+        <main class="workspace" id="main">
+            <div class="page-heading"><div><h1 id="pageTitle">Mapa de riesgos</h1><p id="pageSubtitle">Consulta el entorno y planifica tu recorrido a pie.</p></div><button class="outline heading-report" data-act="new-report"><span data-icon="plus"></span> Reportar riesgo</button></div>
+            <div class="workbench">
             <section class="panel" id="panel" tabindex="-1" aria-label="Panel de acciones"></section>
             <section class="map-wrap" aria-label="Mapa de demostración">
                 <div class="map-toolbar">
-                    <div class="map-badge">
-                        <span data-icon="pin"></span> San Miguel · Lima
-                        <small>Zona de demostración</small>
-                    </div>
                     <div class="map-tools">
+                        <button id="mapOverview" class="map-tool" aria-label="Vista general de San Miguel y alrededores" title="Vista general"><span data-icon="layers"></span><span class="tool-text">Zona</span></button>
                         <button id="filters" class="map-tool" aria-label="Filtrar riesgos" title="Filtros">
-                            <span data-icon="filter"></span><span class="tool-text">Filtros</span></button><button
+                            <span data-icon="filter"></span><span class="tool-text">Filtros</span><b id="filterCount" hidden></b></button><button
                             id="mapFocus" class="map-tool layout-toggle" type="button" aria-label="Ampliar mapa"
                             aria-controls="panel mainNav" aria-pressed="false" title="Ampliar mapa">
                             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
@@ -62,12 +58,15 @@
                             </svg><span class="focus-label">Ampliar mapa</span>
                         </button>
                     </div>
+                    <span class="map-badge"><i></i> Datos de ejemplo</span>
                 </div>
+                <button id="mobileSearch" type="button" class="mobile-query" hidden><span data-icon="search"></span><span>Buscar destino</span><span data-icon="chevron"></span></button>
                 <div id="mapViewport" tabindex="0"
                     aria-label="Mapa ilustrativo. Usa los controles de zoom o las flechas para mover el mapa">
+                    <canvas id="mapRaster" role="img" aria-label="Calles, parques y costa de San Miguel, cartografía de OpenStreetMap"></canvas>
+                    <canvas id="mapRaster" role="img" aria-label="Cartografía local de OpenStreetMap: calles, parques, edificios y costa de San Miguel"></canvas>
                     <div id="mapWorld">
-                        <img src="assets/mapa.svg" alt="Mapa ilustrativo de calles y parques de San Miguel"
-                            draggable="false" /><svg id="routeLayer" viewBox="0 0 1000 800" aria-hidden="true"></svg>
+                        <svg id="routeLayer" viewBox="0 0 1000 800" aria-hidden="true"></svg>
                         <div id="markers"></div>
                     </div>
                 </div>
@@ -81,16 +80,21 @@
                             class="dot green"></i>Menor riesgo</span>
                 </div>
                 <div class="map-credit">
-                    Cartografía ilustrativa · No usar para navegación real
+                    <span id="mapScaleLabel"></span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a><span>Sin GPS real</span>
                 </div>
             </section>
+            </div>
         </main>
     </div>
     <div id="toast" role="status" aria-live="polite"></div>
     <dialog id="modal" aria-label="Información">
         <div id="modalContent"></div>
     </dialog>
+    <script src="datos/calles-osm.js"></script>
     <script src="js/data.js"></script>
+    <script src="js/cartografia.js"></script>
+    <script src="datos/mapa-raster.js"></script>
+    <script src="js/raster.js"></script>
     <script src="js/app.js"></script>
     <script src="js/layout.js"></script>
 </body>

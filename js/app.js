@@ -131,7 +131,7 @@ function segDistance(p, a, b) {
 }
 function onRoute(p, r = route) {
   return (
-    !!r && r.points.slice(1).some((b, i) => segDistance(p, r.points[i], b) < 32)
+    !!r && r.points.slice(1).some((b, i) => segDistance(p, r.points[i], b) < 32 / 1000 * UNITS_PER_KM)
   );
 }
 function routesFor(id) {
@@ -144,7 +144,7 @@ function routesFor(id) {
             (s, b, j) =>
               s + Math.hypot(b[0] - points[j][0], b[1] - points[j][1]),
             0,
-          ) / 650;
+          ) / UNITS_PER_KM;
     return {
       ...t,
       points,
@@ -155,6 +155,7 @@ function routesFor(id) {
           Number(profile.restMargin || 0),
       ),
       key: id + ":" + t.id,
+      via: typeof ROUTE_VIA === "undefined" ? "" : ROUTE_VIA[id]?.[i] || "",
       dest: id,
     };
   });
@@ -196,6 +197,7 @@ function toast(msg) {
   toastTimer = setTimeout(() => e.classList.remove("show"), 3200);
 }
 function modal(title, body) {
+  $("#modal").setAttribute("aria-label", title);
   $("#modalContent").innerHTML =
     `<div class="modal-head"><h2>${esc(title)}</h2><button data-act="close-modal" aria-label="Cerrar" class="icon-btn">${icon("close")}</button></div>${body}`;
   if (!$("#modal").open) $("#modal").showModal();
@@ -250,11 +252,11 @@ function mapPanel() {
       "Buscar una ruta peatonal",
       "Planifica tu recorrido y conoce las condiciones del entorno antes de salir.",
     ) +
-    `<div class="field"><label for="origin">Punto de origen</label><div class="input-wrap"><span>${icon("locate")}</span><input id="origin" value="Mi ubicación (simulada)" readonly></div></div><div class="field"><label for="destination">Buscar destino</label><div class="input-wrap"><span>${icon("search")}</span><input id="destination" placeholder="Ej. UPC San Miguel" value="${esc(query)}" autocomplete="off"></div></div><div class="section-head"><h2>${query ? "Coincidencias" : "Destinos de ejemplo"}</h2><span class="muted">San Miguel</span></div><div id="suggestions" class="choices">${searchResults()}</div><div style="margin-top:13px">${btn("Generar ruta", "generate", "primary full", "route", destination ? "" : "disabled")}</div><div class="section"><div class="section-head"><h2>Riesgos cercanos</h2>${btn("Ver filtros", "filters", "link-btn", "filter")}</div>${currentRisks().slice(0, 3).map(riskLine).join("")}</div><div class="section">${notice("Mapa y reportes de demostración. Las condiciones no corresponden a información real ni actualizada.")}</div>`
+    `<div class="field"><label for="origin">Punto de origen</label><div class="input-wrap"><span>${icon("locate")}</span><input id="origin" value="${esc(ORIGIN.name)}" readonly></div></div><div class="field"><label for="destination">Buscar destino</label><div class="input-wrap"><span>${icon("search")}</span><input id="destination" placeholder="Ej. UPC San Miguel" value="${esc(query)}" autocomplete="off"></div></div><div class="section-head"><h2>${query ? "Coincidencias" : "Destinos de ejemplo"}</h2><span class="muted">San Miguel</span></div><div id="suggestions" class="choices">${searchResults()}</div><div style="margin-top:13px">${btn("Generar ruta", "generate", "primary full", "route", destination ? "" : "disabled")}</div><div class="section"><div class="section-head"><h2>Riesgos cercanos</h2>${btn("Ver filtros", "filters", "link-btn", "filter")}</div>${currentRisks().slice(0, 3).map(riskLine).join("")}</div><div class="section">${notice("Cartografía real de OpenStreetMap. Tu ubicación, los riesgos y las condiciones son de demostración.")}</div>`
   );
 }
 function routeCard(r) {
-  return `<button class="route-card ${route?.key === r.key ? "active" : ""}" data-act="select-route" data-id="${r.key}" aria-pressed="${route?.key === r.key}"><div class="row between"><h3><span style="color:${r.color}">●</span> ${esc(r.name)}</h3><span class="badge ${r.difficulty === "Baja" ? "good" : r.difficulty === "Alta" ? "bad" : "warn"}">${r.difficulty}</span></div><strong>${r.minutes} min</strong> · <small>${r.km.toFixed(2)} km · ${currentRisks().filter((x) => onRoute(x, r)).length} riesgos registrados</small></button>`;
+  return `<button class="route-card ${route?.key === r.key ? "active" : ""}" data-act="select-route" data-id="${r.key}" aria-pressed="${route?.key === r.key}"><div class="row between"><h3><span style="color:${r.color}">●</span> ${esc(r.name)}</h3><span class="badge ${r.difficulty === "Baja" ? "good" : r.difficulty === "Alta" ? "bad" : "warn"}">${r.difficulty}</span></div><strong>${r.minutes} min</strong> · <small>${r.km.toFixed(2)} km · ${currentRisks().filter((x) => onRoute(x, r)).length} riesgos registrados</small>${r.via ? `<span class="route-via">Por ${esc(r.via)}</span>` : ""}</button>`;
 }
 function routePanel() {
   if (!destination)
@@ -354,7 +356,7 @@ function newForm(r = null) {
         desc: "",
         x: ORIGIN.x,
         y: ORIGIN.y,
-        street: "Calle San José · Av. Universitaria",
+        street: streetAt(ORIGIN.x, ORIGIN.y)?.name || "Parque 200 Millas",
         photo: "",
         audio: "",
         error: "",
@@ -484,6 +486,7 @@ function render() {
   renderMap();
 }
 function go(v, scroll = true) {
+  if (v === "rutas" && navigation && route) v = "navegacion";
   if (v !== "reportar" && v !== "cercanas") picking = null;
   view = v;
   if (v === "reportar" && !form) form = newForm();
@@ -598,20 +601,21 @@ function zoom(f) {
 function pickAt(e) {
   const box = $("#mapWorld").getBoundingClientRect(),
     x = Math.round(
-      Math.max(0, Math.min(1000, ((e.clientX - box.left) * 1000) / box.width)),
+      Math.max(-250, Math.min(1250, ((e.clientX - box.left) * 1000) / box.width)),
     ),
     y = Math.round(
-      Math.max(0, Math.min(800, ((e.clientY - box.top) * 800) / box.height)),
+      Math.max(-150, Math.min(950, ((e.clientY - box.top) * 800) / box.height)),
     );
-  const street = "Punto del mapa (" + x + ", " + y + ")";
+  const location = mapLocation(x,y);
+  const street = location.street;
   if (picking === "report" && form) {
-    Object.assign(form, { x, y, street });
+    Object.assign(form, location);
     picking = null;
     render();
     if (innerWidth <= 760) $("#panel").scrollIntoView({ block: "start" });
     toast("Ubicación seleccionada");
   } else if (picking === "near") {
-    nearPoint = { id: "ref", x, y, name: street };
+    nearPoint = { id: "ref", ...location, name: street };
     nearList = [];
     picking = null;
     render();
@@ -619,6 +623,7 @@ function pickAt(e) {
   }
 }
 function chooseRoute(key) {
+  if (navigation) clearTrip();
   const [id] = key.split(":");
   destination = PLACES.find((p) => p.id === id);
   if (!destination) return;
@@ -705,6 +710,12 @@ function publish() {
   let next = [...risks.filter((x) => x.id !== r.id), r];
   if (!put("risks", next)) return;
   risks = next;
+  if (navigation && route && r.status === "Activo" &&
+      onRoute(r, { ...route, points: route.points.slice(navigation.index) })) {
+    navRisk = r;
+    signal();
+    speak("Se ha identificado un nuevo riesgo en la ruta actual.");
+  }
   if (!old) award(10);
   form = null;
   picking = null;
@@ -723,7 +734,7 @@ function publish() {
 function help() {
   modal(
     "Acerca de SafeStep",
-    `<p>SafeStep es una demostración académica de HCI for UX Design (UPC). Permite explorar riesgos, comparar rutas y registrar reportes locales.</p>${notice("El mapa, los lugares, los riesgos y los recorridos son ilustrativos. No usa GPS, APIs, servidores ni sincronización. No utilices la demo para tomar decisiones reales de seguridad.", "warning")}`,
+    `<p>SafeStep es una demostración académica de HCI for UX Design (UPC). Permite explorar riesgos, comparar rutas y registrar reportes locales.</p>${notice("Las calles, edificios y costa proceden de OpenStreetMap y se guardan con la aplicación. Las rutas siguen esa red de calles. La ubicación, los riesgos y las condiciones son simulados. No hay GPS ni sincronización. No utilices la demo para tomar decisiones reales de seguridad.", "warning")}`,
   );
 }
 function act(a, e) {
@@ -739,6 +750,7 @@ function act(a, e) {
       go("filtros");
       break;
     case "choose-place":
+      if (navigation) clearTrip();
       destination = PLACES.find((p) => p.id === id);
       query = destination.name;
       route = null;
@@ -750,6 +762,7 @@ function act(a, e) {
         toast("Selecciona un destino.");
         break;
       }
+      if (navigation) clearTrip();
       routeFilter = "all";
       route = availableRoutes()[0] || null;
       catFilter = "all";
@@ -910,6 +923,7 @@ function act(a, e) {
       render();
       break;
     case "save-profile": {
+      const previousKey = route?.key;
       profile = {
         mobility: $("#mobility").value,
         stairs: $("#avoidStairs").checked,
@@ -926,6 +940,14 @@ function act(a, e) {
           availableRoutes().find((r) => r.key === route?.key) ||
           availableRoutes()[0] ||
           null;
+      }
+      if (navigation && !route) clearTrip();
+      else if (navigation && route.key !== previousKey) {
+        navigation = { index: 0 };
+        restStop = null;
+        navRisk = null;
+        offRoute = false;
+        lastNotice = "Ruta reajustada desde el origen simulado según tu movilidad.";
       }
       render();
       toast(
@@ -1054,7 +1076,7 @@ function act(a, e) {
       );
       break;
     case "confirm-reset":
-      ["risks", "saved", "history", "profile"].forEach((k) =>
+      ["risks", "saved", "history", "profile", "mapVersion", "beforeOsmMigration"].forEach((k) =>
         localStorage.removeItem("safestep:" + k),
       );
       location.reload();
@@ -1062,18 +1084,18 @@ function act(a, e) {
   }
 }
 document.addEventListener("click", (e) => {
-  const v = e.target.closest("[data-view]"),
+  const v = e.target.closest("button[data-view]"),
     a = e.target.closest("[data-act]");
   if (v) {
-    if (v.dataset.view === "reportar") form = newForm();
+    if (v.dataset.view === "reportar" && !form) form = newForm();
     go(v.dataset.view);
     return;
   }
   if (a) {
     if (picking && a.closest("#markers")) {
-      const w = $("#mapWorld").getBoundingClientRect(),
-        b = a.getBoundingClientRect();
-      pickAt({ clientX: b.left + b.width / 2, clientY: b.top + b.height / 2 });
+      const w = $("#mapWorld").getBoundingClientRect();
+      pickAt({ clientX:w.left+parseFloat(a.style.left)/100*w.width,
+        clientY:w.top+parseFloat(a.style.top)/100*w.height });
       return;
     }
     act(a.dataset.act, a);
@@ -1166,8 +1188,8 @@ viewport.addEventListener("pointermove", (e) => {
     dy = e.clientY - drag.y;
   if (Math.hypot(dx, dy) > 5) drag.moved = true;
   if (drag.moved) {
-    panX = Math.max(-900, Math.min(900, drag.px + dx));
-    panY = Math.max(-750, Math.min(750, drag.py + dy));
+    panX = drag.px + dx;
+    panY = drag.py + dy;
     applyTransform();
   }
 });
@@ -1265,6 +1287,20 @@ let accessPrefs = get("accessPrefs", {
   sosStart = 0,
   sosInterval = null,
   alertContext = null;
+function clearTrip() {
+  cancelSOS();
+  navigation = null;
+  restStop = null;
+  navRisk = null;
+  offRoute = false;
+  lastNotice = "";
+  if (sharing) {
+    sharing.active = false;
+    put("lastSharing", sharing);
+    sharing = null;
+  }
+  if ("speechSynthesis" in window) speechSynthesis.cancel();
+}
 const demoPos = () =>
   navigation && route
     ? {
@@ -1272,7 +1308,7 @@ const demoPos = () =>
         y: route.points[navigation.index][1],
       }
     : ORIGIN;
-const meters = (a, b) => Math.round((distance(a, b) / 650) * 1000);
+const meters = (a, b) => Math.round((distance(a, b) / UNITS_PER_KM) * 1000);
 function speak(t) {
   if (accessPrefs.voice && "speechSynthesis" in window) {
     try {
@@ -1342,13 +1378,13 @@ function instruction() {
       return (
         (cross > 0 ? "Gira a la derecha" : "Gira a la izquierda") +
         " y continúa " +
-        Math.round((Math.hypot(dx, dy) / 650) * 1000) +
+        Math.round((Math.hypot(dx, dy) / UNITS_PER_KM) * 1000) +
         " m"
       );
   }
   return (
     "Continúa " +
-    Math.round((Math.hypot(dx, dy) / 650) * 1000) +
+    Math.round((Math.hypot(dx, dy) / UNITS_PER_KM) * 1000) +
     " m hacia el " +
     (Math.abs(dx) > Math.abs(dy)
       ? dx > 0
@@ -1584,7 +1620,7 @@ act = function (a, e) {
       let pos = demoPos(),
         r = {
           id: "demo-near",
-          x: pos.x + 12,
+          x: pos.x + 20 / 1000 * UNITS_PER_KM,
           y: pos.y,
           cat: "cruce",
           severity: "high",
@@ -1606,6 +1642,14 @@ act = function (a, e) {
       let i = Math.min(navigation.index, route.points.length - 2),
         a = route.points[i],
         b = route.points[i + 1];
+      // Prefer a pending street with a real alternate itinerary for the demo.
+      for (let j = i; j < route.points.length - 1; j++) {
+        const u = route.points[j], v = route.points[j+1];
+        const point = {x:(u[0]+v[0])/2,y:(u[1]+v[1])/2};
+        if (availableRoutes().some(r => r.key !== route.key && !onRoute(point,r))) {
+          a=u;b=v;break;
+        }
+      }
       navRisk = {
         id: "demo-new-risk",
         x: (a[0] + b[0]) / 2,
@@ -1694,8 +1738,12 @@ $("#panel").addEventListener("change", (e) => {
   else return;
   put("accessPrefs", accessPrefs);
   applyAccess();
+  applyTransform();
   toast("Preferencia aplicada.");
-  if (id === "voiceMode") speak("Guía de voz activada.");
+  if (id === "voiceMode") {
+    if (accessPrefs.voice) speak("Guía de voz activada.");
+    else if ("speechSynthesis" in window) speechSynthesis.cancel();
+  }
 });
 
 /* Extensión de las 20 HU restantes. */
@@ -1727,7 +1775,8 @@ let trustFilter = "all",
   recorder = null,
   recTimer = null,
   recStart = 0,
-  recStream = null;
+  recStream = null,
+  recordingPending = false;
 const saveExtras = () => put("extras", extras);
 function award(n) {
   extras.xp += n;
@@ -1745,7 +1794,11 @@ function routeLibrary() {
   return `<div class="section stack">${btn("Consultar rutas cercanas", "near", "outline full", "pin")}${btn("Rutas frecuentes", "show-saved", "outline full", "save")}${btn("Historial de recorridos", "show-history", "outline full", "clock")}</div>`;
 }
 function audioControls() {
-  return `<div class="field"><label>Nota de voz (opcional · máximo 15 s)</label>${form.audio ? `<audio controls src="${esc(form.audio)}" style="width:100%"></audio>${btn("Quitar audio", "remove-audio", "outline full", "trash")}` : `<div class="row">${btn("Grabar audio", "record-audio", "outline full")}${btn("Detener", "stop-audio", "outline", "", 'disabled id="stopAudio"')}</div><span id="recordStatus" class="hint">Requiere permiso de micrófono.</span>`}</div>`;
+  const recording = recorder?.state === "recording";
+  const status = recording
+    ? `Grabando… ${Math.min(15, Math.floor((Date.now() - recStart) / 1000))}/15 s`
+    : recordingPending ? "Esperando permiso de micrófono…" : "Requiere permiso de micrófono.";
+  return `<div class="field"><span class="label">Nota de voz (opcional · máximo 15 s)</span>${form.audio ? `<audio aria-label="Nota de voz adjunta" controls src="${esc(form.audio)}" style="width:100%"></audio>${btn("Quitar audio", "remove-audio", "outline full", "trash")}` : `<div class="row">${btn("Grabar audio", "record-audio", "outline full", "", recording || recordingPending ? "disabled" : "")}${btn("Detener", "stop-audio", "outline", "", `${recording ? "" : "disabled"} id="stopAudio"`)}</div><span id="recordStatus" class="hint" role="status">${status}</span>`}</div>`;
 }
 function privacyControls() {
   return `<div class="section"><h2>Privacidad</h2><label class="check"><input id="anonMode" type="checkbox" ${extras.anonymous ? "checked" : ""}> Publicar reportes en modo anónimo</label><div class="field"><label for="geoMode">Permiso de geolocalización (simulado)</label><select id="geoMode"><option value="use" ${extras.geo === "use" ? "selected" : ""}>Solo al usar la app</option><option value="always" ${extras.geo === "always" ? "selected" : ""}>Siempre activo</option></select></div>${notice("No se solicita ni utiliza ubicación GPS real.")}</div>`;
@@ -1791,16 +1844,19 @@ function reminder(key) {
   );
 }
 async function recordAudio() {
-  if (recorder || !form) return;
+  if (recorder || recordingPending || !form) return;
   if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
     toast("Micrófono no disponible. Usa la nota de texto.");
     return;
   }
   const target = form;
+  recordingPending = true;
+  render();
   try {
     recStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    if (form !== target) {
+    if (form !== target || view !== "reportar") {
       recStream.getTracks().forEach((t) => t.stop());
+      recStream = null;
       return;
     }
     recorder = new MediaRecorder(recStream);
@@ -1845,6 +1901,10 @@ async function recordAudio() {
     recStream?.getTracks().forEach((t) => t.stop());
     recStream = null;
     toast("No se pudo acceder al micrófono. Puedes usar texto.");
+    render();
+  } finally {
+    recordingPending = false;
+    if (view === "reportar" && !recorder) render();
   }
 }
 function stopAudio() {
@@ -1856,6 +1916,7 @@ riskPanel = function () {
   if (!r) return risk30();
   return (
     risk30() +
+    (r.locationAdapted ? notice("Ubicación aproximada adaptada al nuevo mapa. Revísala desde Mis reportes → Editar.") : "") +
     `<div class="section"><h2>Participación y evidencia</h2>${statusRow("Autor", r.anonymous ? "Anónimo" : r.own ? "Usuario de demostración" : "Comunidad de ejemplo")}${r.audio ? `<audio controls src="${esc(r.audio)}" style="width:100%"></audio>` : ""}${statusRow("Personas que consideran útil", r.helpful || 0)}${btn(r.helpfulVoters?.includes("local") ? "Ya marcado como útil" : "Útil", "helpful", "outline full", "check", r.helpfulVoters?.includes("local") ? "disabled" : "")}${statusRow("Votos de solución", r.resolvedVoters?.length || 0)}${r.status === "Activo" ? btn("Marcar como solucionado", "resolve-risk", "outline full", "check") : notice("Estado: " + r.status)}</div>`
   );
 };
@@ -1906,6 +1967,9 @@ const render30 = render;
 render = function () {
   render30();
   if ($("#trustFilter")) $("#trustFilter").value = trustFilter;
+  $$("#panel progress").forEach((p) => p.setAttribute(
+    "aria-label", view === "perfil" ? "Progreso hacia el siguiente nivel" : "Progreso del recorrido",
+  ));
 };
 const go30 = go;
 go = function (v, scroll = true) {
