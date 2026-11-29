@@ -1369,10 +1369,6 @@ dialog::backdrop {
   color: #111 !important
 }
 
-.high-contrast .map-wrap img {
-  filter: grayscale(1) invert(1) contrast(1.5)
-}
-
 .high-contrast :is(h1, h2, h3, .eyebrow, .muted, .sub, .hint, .map-label, .brand) {
   color: #ffec64 !important
 }

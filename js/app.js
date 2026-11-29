@@ -507,9 +507,9 @@ function renderMap() {
   if (route) {
     let list = availableRoutes();
     for (const r of list.filter((x) => x.key !== route.key))
-      lines += `<polyline points="${r.points.map((x) => x.join(",")).join(" ")}" stroke="#fff" stroke-width="10" fill="none" stroke-linejoin="round" stroke-linecap="round" opacity=".75"/><polyline points="${r.points.map((x) => x.join(",")).join(" ")}" stroke="#94a3b8" stroke-width="4" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="9 6" opacity=".85"/>`;
+      lines += `<polyline class="route-alternative-casing" points="${r.points.map((x) => x.join(",")).join(" ")}" stroke="#fff" stroke-width="10" fill="none" stroke-linejoin="round" stroke-linecap="round" opacity=".75"/><polyline class="route-alternative" points="${r.points.map((x) => x.join(",")).join(" ")}" stroke="#94a3b8" stroke-width="4" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="9 6" opacity=".85"/>`;
     const p = route.points.map((x) => x.join(",")).join(" ");
-    lines += `<polyline points="${p}" stroke="#fff" stroke-width="12" fill="none" stroke-linejoin="round" stroke-linecap="round"/><polyline points="${p}" stroke="${route.color}" stroke-width="7" fill="none" stroke-linejoin="round" stroke-linecap="round"/>`;
+    lines += `<polyline class="route-selected-casing" points="${p}" stroke="#fff" stroke-width="12" fill="none" stroke-linejoin="round" stroke-linecap="round"/><polyline class="route-selected" points="${p}" stroke="${route.color}" stroke-width="7" fill="none" stroke-linejoin="round" stroke-linecap="round"/>`;
   }
   $("#routeLayer").innerHTML = lines;
   let op = ORIGIN;
@@ -1299,7 +1299,7 @@ function clearTrip() {
     put("lastSharing", sharing);
     sharing = null;
   }
-  if ("speechSynthesis" in window) speechSynthesis.cancel();
+  SafeStepVoice.stop();
 }
 const demoPos = () =>
   navigation && route
@@ -1309,16 +1309,15 @@ const demoPos = () =>
       }
     : ORIGIN;
 const meters = (a, b) => Math.round((distance(a, b) / UNITS_PER_KM) * 1000);
-function speak(t) {
-  if (accessPrefs.voice && "speechSynthesis" in window) {
-    try {
-      speechSynthesis.cancel();
-      let u = new SpeechSynthesisUtterance(t);
-      u.lang = "es-PE";
-      speechSynthesis.speak(u);
-    } catch {}
-  }
+function speak(t, manual = false) {
+  return (manual || accessPrefs.voice) ? SafeStepVoice.play(t) : false;
 }
+function voiceStatus(id = "voiceStatus") {
+  return `<p class="hint voice-status" id="${id}" role="status" aria-live="polite">${esc(SafeStepVoice.state.message)}</p>`;
+}
+window.addEventListener("safestep:voice", ({detail}) => {
+  $$(".voice-status").forEach(el => { el.textContent = detail.message; });
+});
 function signal() {
   if (["vibration", "both"].includes(accessPrefs.alert) && navigator.vibrate)
     try {
@@ -1350,7 +1349,7 @@ const oldProfile = profilePanel;
 profilePanel = function () {
   return (
     oldProfile() +
-    `<div class="section"><h2>Accesibilidad visual y auditiva</h2><label class="check"><input type="checkbox" id="voiceMode" ${accessPrefs.voice ? "checked" : ""}> Guía de navegación por voz</label><label class="check"><input type="checkbox" id="contrastMode" ${accessPrefs.contrast ? "checked" : ""}> Modo Alto Contraste</label><div class="field"><label for="textSize">Tamaño de letra</label><select id="textSize"><option value="normal">Normal</option><option value="large">Grande</option><option value="extra">Extra Grande</option></select></div><div class="field"><label for="alertMode">Avisos de proximidad</label><select id="alertMode"><option value="vibration">Vibración</option><option value="sound">Sonido</option><option value="both">Ambos</option></select></div>${btn("Probar lectura y alerta", "preview-alert", "outline full", "alert")}${notice("Lectura y vibración dependen del navegador. No se ejecuta con la pantalla bloqueada.")}</div><div class="section"><h2>Contactos de emergencia (${contacts.length}/3)</h2>${contacts.map((c, i) => `<div class="box row between"><span>${esc(c.name)}<br><small>${esc(c.phone)}</small></span>${btn("Quitar", "remove-contact", "outline", "trash", `data-id="${i}"`)}</div>`).join("")}${contacts.length < 3 ? `<div class="field"><label for="contactName">Nombre del contacto (demo)</label><input id="contactName" maxlength="50" placeholder="Ej. Contacto de confianza"></div><div class="field"><label for="contactPhone">Teléfono de ejemplo</label><input id="contactPhone" type="tel" placeholder="999 000 000" maxlength="18"></div>${btn("Agregar contacto", "add-contact", "primary full", "plus")}` : ""}${notice("Usa contactos ficticios. No se enviarán mensajes ni llamadas reales.")}</div>`
+    `<div class="section"><h2>Accesibilidad visual y auditiva</h2><label class="check"><input type="checkbox" id="voiceMode" ${accessPrefs.voice ? "checked" : ""}> Guía de navegación por voz</label><label class="check"><input type="checkbox" id="contrastMode" ${accessPrefs.contrast ? "checked" : ""}> Modo Alto Contraste</label><div class="field"><label for="textSize">Tamaño de letra</label><select id="textSize"><option value="normal">Normal</option><option value="large">Grande</option><option value="extra">Extra Grande</option></select></div><div class="field"><label for="alertMode">Avisos de proximidad</label><select id="alertMode"><option value="vibration">Vibración</option><option value="sound">Sonido</option><option value="both">Ambos</option></select></div>${btn("Probar lectura y alerta", "preview-alert", "outline full", "alert")}${voiceStatus()}${notice("Lectura y vibración dependen del navegador. No se ejecuta con la pantalla bloqueada.")}</div><div class="section"><h2>Contactos de emergencia (${contacts.length}/3)</h2>${contacts.map((c, i) => `<div class="box row between"><span>${esc(c.name)}<br><small>${esc(c.phone)}</small></span>${btn("Quitar", "remove-contact", "outline", "trash", `data-id="${i}"`)}</div>`).join("")}${contacts.length < 3 ? `<div class="field"><label for="contactName">Nombre del contacto (demo)</label><input id="contactName" maxlength="50" placeholder="Ej. Contacto de confianza"></div><div class="field"><label for="contactPhone">Teléfono de ejemplo</label><input id="contactPhone" type="tel" placeholder="999 000 000" maxlength="18"></div>${btn("Agregar contacto", "add-contact", "primary full", "plus")}` : ""}${notice("Usa contactos ficticios. No se enviarán mensajes ni llamadas reales.")}</div>`
   );
 };
 const oldRisk = riskPanel;
@@ -1414,7 +1413,7 @@ navPanel = function () {
       done ? "Llegaste a tu destino" : "Recorrido en curso",
       destination.name,
     ) +
-    `<div class="box"><span class="badge ${done ? "good" : ""}">${done ? "Completado" : `Tramo ${i + 1} de ${route.points.length - 1}`}</span><h2 style="margin-top:12px" aria-live="polite">${esc(instruction())}</h2><progress value="${i}" max="${route.points.length - 1}" style="width:100%;accent-color:#2563eb"></progress></div>${offRoute ? notice("Te encuentras fuera del recorrido previsto.", "warning") : ""}${lastNotice ? notice(lastNotice, "warning") : ""}${near.map(riskLine).join("")}${navRisk && !done ? notice("Se ha identificado un nuevo riesgo en la ruta actual.", "warning") + (nextAlternative() ? btn("Recalcular ruta", "recalculate", "primary full", "route") : notice("No se encontró una alternativa disponible. Se mantiene la ruta actual.", "warning")) : ""}<div class="section stack">${done ? btn("Llegué a mi destino", "finish-nav", "primary full", "check") : btn("Avanzar al siguiente tramo", "advance", "primary full", "arrow")}${!done ? btn("Simular desvío", "deviation", "outline full", "route") + btn("Simular nuevo riesgo", "inject-risk", "outline full", "alert") + btn("Simular proximidad de riesgo alto", "near-alert", "outline full", "alert") + btn("Compartir mi viaje", "share-trip", "outline full", "share") + btn("Finalizar simulación", "cancel-nav", "outline full") : ""}</div>${sharing ? `<div class="section"><h2>Seguimiento simulado</h2>${statusRow("Contacto", sharing.name)}${statusRow("Estado", sharing.active ? "En curso" : "El usuario ha llegado seguro")}${statusRow("Ubicación simulada", demoPos().x + ", " + demoPos().y)}${btn("Ver enlace de demostración", "tracking", "outline full", "share")}</div>` : ""}`
+    `<div class="box"><span class="badge ${done ? "good" : ""}">${done ? "Completado" : `Tramo ${i + 1} de ${route.points.length - 1}`}</span><h2 style="margin-top:12px" aria-live="polite">${esc(instruction())}</h2>${btn("Escuchar indicación", "repeat-instruction", "outline full", "")} ${voiceStatus("navVoiceStatus")}<progress value="${i}" max="${route.points.length - 1}" style="width:100%;accent-color:#2563eb"></progress></div>${offRoute ? notice("Te encuentras fuera del recorrido previsto.", "warning") : ""}${lastNotice ? notice(lastNotice, "warning") : ""}${near.map(riskLine).join("")}${navRisk && !done ? notice("Se ha identificado un nuevo riesgo en la ruta actual.", "warning") + (nextAlternative() ? btn("Recalcular ruta", "recalculate", "primary full", "route") : notice("No se encontró una alternativa disponible. Se mantiene la ruta actual.", "warning")) : ""}<div class="section stack">${done ? btn("Llegué a mi destino", "finish-nav", "primary full", "check") : btn("Avanzar al siguiente tramo", "advance", "primary full", "arrow")}${!done ? btn("Simular desvío", "deviation", "outline full", "route") + btn("Simular nuevo riesgo", "inject-risk", "outline full", "alert") + btn("Simular proximidad de riesgo alto", "near-alert", "outline full", "alert") + btn("Compartir mi viaje", "share-trip", "outline full", "share") + btn("Finalizar simulación", "cancel-nav", "outline full") : ""}</div>${sharing ? `<div class="section"><h2>Seguimiento simulado</h2>${statusRow("Contacto", sharing.name)}${statusRow("Estado", sharing.active ? "En curso" : "El usuario ha llegado seguro")}${statusRow("Ubicación simulada", demoPos().x + ", " + demoPos().y)}${btn("Ver enlace de demostración", "tracking", "outline full", "share")}</div>` : ""}`
   );
 };
 function tracking() {
@@ -1566,8 +1565,11 @@ act = function (a, e) {
       return;
     case "preview-alert":
       signal();
-      speak("Peligro de ejemplo a 25 metros.");
-      toast("Alerta de prueba: peligro a 25 metros.");
+      speak("Peligro de ejemplo a 25 metros.", true);
+      toast("Prueba de lectura y alerta activada.");
+      return;
+    case "repeat-instruction":
+      if (navigation && route) speak(instruction(), true);
       return;
     case "add-contact": {
       let name = $("#contactName").value.trim(),
@@ -1717,7 +1719,7 @@ act = function (a, e) {
       navRisk = null;
       offRoute = false;
       lastNotice = "";
-      if ("speechSynthesis" in window) speechSynthesis.cancel();
+      SafeStepVoice.stop();
       oldAct(a, e);
       if (sharing && a === "finish-nav") tracking();
       return;
@@ -1742,7 +1744,7 @@ $("#panel").addEventListener("change", (e) => {
   toast("Preferencia aplicada.");
   if (id === "voiceMode") {
     if (accessPrefs.voice) speak("Guía de voz activada.");
-    else if ("speechSynthesis" in window) speechSynthesis.cancel();
+    else SafeStepVoice.stop();
   }
 });
 

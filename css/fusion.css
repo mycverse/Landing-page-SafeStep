@@ -68,7 +68,21 @@ body>#sosButton{position:fixed;right:22px;bottom:24px;width:56px;height:56px;min
 #mapRaster{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .route-via{display:block;margin-top:5px;color:var(--muted);font-size:12px;line-height:1.4}
 #mapWorld{z-index:1;will-change:transform}
-.high-contrast #mapRaster{filter:contrast(1.6) grayscale(1) brightness(.8)}
+/* Keep cartographic colours and street labels; contrast belongs to the overlays. */
+.high-contrast #mapRaster{filter:none}
+.high-contrast #routeLayer .route-selected-casing{stroke:#111;stroke-width:13;opacity:1}
+.high-contrast #routeLayer .route-selected{stroke:#ffe54a;stroke-width:7}
+.high-contrast #routeLayer .route-alternative-casing{stroke:#fff;opacity:1}
+.high-contrast #routeLayer .route-alternative{stroke:#374151;opacity:1}
+.high-contrast #markers .marker{background:#744000!important;color:#fff!important;border:3px solid #111!important;box-shadow:0 0 0 2px #fff,0 2px 6px #0008}
+.high-contrast #markers .marker.high{background:#9f1212!important}
+.high-contrast #markers .marker.low,.high-contrast #markers .marker.end{background:#075c2c!important}
+.high-contrast #markers .marker.start{background:#003b80!important}
+.high-contrast #markers .marker.zone{background:#334155!important}
+.high-contrast #markers .marker.selected{outline:3px solid #ffe54a;outline-offset:3px}
+.high-contrast #markerLeaders line{stroke:#111;opacity:1}
+.high-contrast :is(.route-card.active,.choice.active) :is(h3,strong,small,.route-via,.txt){color:#111!important}
+.high-contrast :is(.stat small,.empty){color:#eee}
 #routeLayer polyline{vector-effect:non-scaling-stroke}
 #markerLeaders line{stroke:#50637a;stroke-width:1.5;vector-effect:non-scaling-stroke;stroke-dasharray:3 2;opacity:.8}
 .map-credit{z-index:7;max-width:100%;flex-wrap:wrap;justify-content:flex-end}
