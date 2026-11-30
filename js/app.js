@@ -131,7 +131,12 @@ function segDistance(p, a, b) {
 }
 function onRoute(p, r = route) {
   return (
-    !!r && r.points.slice(1).some((b, i) => segDistance(p, r.points[i], b) < 32 / 1000 * UNITS_PER_KM)
+    !!r &&
+    r.points
+      .slice(1)
+      .some(
+        (b, i) => segDistance(p, r.points[i], b) < (32 / 1000) * UNITS_PER_KM,
+      )
   );
 }
 function routesFor(id) {
@@ -601,12 +606,15 @@ function zoom(f) {
 function pickAt(e) {
   const box = $("#mapWorld").getBoundingClientRect(),
     x = Math.round(
-      Math.max(-250, Math.min(1250, ((e.clientX - box.left) * 1000) / box.width)),
+      Math.max(
+        -250,
+        Math.min(1250, ((e.clientX - box.left) * 1000) / box.width),
+      ),
     ),
     y = Math.round(
       Math.max(-150, Math.min(950, ((e.clientY - box.top) * 800) / box.height)),
     );
-  const location = mapLocation(x,y);
+  const location = mapLocation(x, y);
   const street = location.street;
   if (picking === "report" && form) {
     Object.assign(form, location);
@@ -710,8 +718,12 @@ function publish() {
   let next = [...risks.filter((x) => x.id !== r.id), r];
   if (!put("risks", next)) return;
   risks = next;
-  if (navigation && route && r.status === "Activo" &&
-      onRoute(r, { ...route, points: route.points.slice(navigation.index) })) {
+  if (
+    navigation &&
+    route &&
+    r.status === "Activo" &&
+    onRoute(r, { ...route, points: route.points.slice(navigation.index) })
+  ) {
     navRisk = r;
     signal();
     speak("Se ha identificado un nuevo riesgo en la ruta actual.");
@@ -947,7 +959,8 @@ function act(a, e) {
         restStop = null;
         navRisk = null;
         offRoute = false;
-        lastNotice = "Ruta reajustada desde el origen simulado según tu movilidad.";
+        lastNotice =
+          "Ruta reajustada desde el origen simulado según tu movilidad.";
       }
       render();
       toast(
@@ -1076,9 +1089,14 @@ function act(a, e) {
       );
       break;
     case "confirm-reset":
-      ["risks", "saved", "history", "profile", "mapVersion", "beforeOsmMigration"].forEach((k) =>
-        localStorage.removeItem("safestep:" + k),
-      );
+      [
+        "risks",
+        "saved",
+        "history",
+        "profile",
+        "mapVersion",
+        "beforeOsmMigration",
+      ].forEach((k) => localStorage.removeItem("safestep:" + k));
       location.reload();
       break;
   }
@@ -1094,8 +1112,10 @@ document.addEventListener("click", (e) => {
   if (a) {
     if (picking && a.closest("#markers")) {
       const w = $("#mapWorld").getBoundingClientRect();
-      pickAt({ clientX:w.left+parseFloat(a.style.left)/100*w.width,
-        clientY:w.top+parseFloat(a.style.top)/100*w.height });
+      pickAt({
+        clientX: w.left + (parseFloat(a.style.left) / 100) * w.width,
+        clientY: w.top + (parseFloat(a.style.top) / 100) * w.height,
+      });
       return;
     }
     act(a.dataset.act, a);
@@ -1310,13 +1330,15 @@ const demoPos = () =>
     : ORIGIN;
 const meters = (a, b) => Math.round((distance(a, b) / UNITS_PER_KM) * 1000);
 function speak(t, manual = false) {
-  return (manual || accessPrefs.voice) ? SafeStepVoice.play(t) : false;
+  return manual || accessPrefs.voice ? SafeStepVoice.play(t) : false;
 }
 function voiceStatus(id = "voiceStatus") {
   return `<p class="hint voice-status" id="${id}" role="status" aria-live="polite">${esc(SafeStepVoice.state.message)}</p>`;
 }
-window.addEventListener("safestep:voice", ({detail}) => {
-  $$(".voice-status").forEach(el => { el.textContent = detail.message; });
+window.addEventListener("safestep:voice", ({ detail }) => {
+  $$(".voice-status").forEach((el) => {
+    el.textContent = detail.message;
+  });
 });
 function signal() {
   if (["vibration", "both"].includes(accessPrefs.alert) && navigator.vibrate)
@@ -1622,7 +1644,7 @@ act = function (a, e) {
       let pos = demoPos(),
         r = {
           id: "demo-near",
-          x: pos.x + 20 / 1000 * UNITS_PER_KM,
+          x: pos.x + (20 / 1000) * UNITS_PER_KM,
           y: pos.y,
           cat: "cruce",
           severity: "high",
@@ -1646,10 +1668,17 @@ act = function (a, e) {
         b = route.points[i + 1];
       // Prefer a pending street with a real alternate itinerary for the demo.
       for (let j = i; j < route.points.length - 1; j++) {
-        const u = route.points[j], v = route.points[j+1];
-        const point = {x:(u[0]+v[0])/2,y:(u[1]+v[1])/2};
-        if (availableRoutes().some(r => r.key !== route.key && !onRoute(point,r))) {
-          a=u;b=v;break;
+        const u = route.points[j],
+          v = route.points[j + 1];
+        const point = { x: (u[0] + v[0]) / 2, y: (u[1] + v[1]) / 2 };
+        if (
+          availableRoutes().some(
+            (r) => r.key !== route.key && !onRoute(point, r),
+          )
+        ) {
+          a = u;
+          b = v;
+          break;
         }
       }
       navRisk = {
@@ -1799,7 +1828,9 @@ function audioControls() {
   const recording = recorder?.state === "recording";
   const status = recording
     ? `Grabando… ${Math.min(15, Math.floor((Date.now() - recStart) / 1000))}/15 s`
-    : recordingPending ? "Esperando permiso de micrófono…" : "Requiere permiso de micrófono.";
+    : recordingPending
+      ? "Esperando permiso de micrófono…"
+      : "Requiere permiso de micrófono.";
   return `<div class="field"><span class="label">Nota de voz (opcional · máximo 15 s)</span>${form.audio ? `<audio aria-label="Nota de voz adjunta" controls src="${esc(form.audio)}" style="width:100%"></audio>${btn("Quitar audio", "remove-audio", "outline full", "trash")}` : `<div class="row">${btn("Grabar audio", "record-audio", "outline full", "", recording || recordingPending ? "disabled" : "")}${btn("Detener", "stop-audio", "outline", "", `${recording ? "" : "disabled"} id="stopAudio"`)}</div><span id="recordStatus" class="hint" role="status">${status}</span>`}</div>`;
 }
 function privacyControls() {
@@ -1918,7 +1949,11 @@ riskPanel = function () {
   if (!r) return risk30();
   return (
     risk30() +
-    (r.locationAdapted ? notice("Ubicación aproximada adaptada al nuevo mapa. Revísala desde Mis reportes → Editar.") : "") +
+    (r.locationAdapted
+      ? notice(
+          "Ubicación aproximada adaptada al nuevo mapa. Revísala desde Mis reportes → Editar.",
+        )
+      : "") +
     `<div class="section"><h2>Participación y evidencia</h2>${statusRow("Autor", r.anonymous ? "Anónimo" : r.own ? "Usuario de demostración" : "Comunidad de ejemplo")}${r.audio ? `<audio controls src="${esc(r.audio)}" style="width:100%"></audio>` : ""}${statusRow("Personas que consideran útil", r.helpful || 0)}${btn(r.helpfulVoters?.includes("local") ? "Ya marcado como útil" : "Útil", "helpful", "outline full", "check", r.helpfulVoters?.includes("local") ? "disabled" : "")}${statusRow("Votos de solución", r.resolvedVoters?.length || 0)}${r.status === "Activo" ? btn("Marcar como solucionado", "resolve-risk", "outline full", "check") : notice("Estado: " + r.status)}</div>`
   );
 };
@@ -1969,9 +2004,14 @@ const render30 = render;
 render = function () {
   render30();
   if ($("#trustFilter")) $("#trustFilter").value = trustFilter;
-  $$("#panel progress").forEach((p) => p.setAttribute(
-    "aria-label", view === "perfil" ? "Progreso hacia el siguiente nivel" : "Progreso del recorrido",
-  ));
+  $$("#panel progress").forEach((p) =>
+    p.setAttribute(
+      "aria-label",
+      view === "perfil"
+        ? "Progreso hacia el siguiente nivel"
+        : "Progreso del recorrido",
+    ),
+  );
 };
 const go30 = go;
 go = function (v, scroll = true) {
